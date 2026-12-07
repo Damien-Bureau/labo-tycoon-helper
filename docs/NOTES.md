@@ -64,11 +64,11 @@ variables de la page).
 
 ## Saison 2 (nov. 2026) — ce qui a changé côté DOM
 
-- **`.tyc-each` (« +X/s chacun ») n'est plus affiché** dès qu'une machine a un palier à venir
-  (barre `.tyc-tierbar` + texte `.tyc-tiert` à la place) : sans lui, les 3 indicateurs
-  restaient à « — ». On déduit maintenant la production par machine de **total ÷ nombre**
-  (ligne `.tyc-bt .muted.small` = « 102/s · 0 % »). Précision limitée par l'arrondi du jeu
-  (2-3 chiffres significatifs).
+- **`.tyc-each` (« +X/s chacun ») a disparu** : sans lui, les 3 indicateurs restaient à « — ».
+  Le jeu écrit désormais **dans le bouton d'achat** ce que rapporte l'achat : `.tyc-buyg` = « +66/s »
+  (production par machine × quantité choisie, y compris pour une machine pas encore possédée).
+  C'est ce qu'on lit en priorité (`gain`). Replis si le texte n'est pas encore rempli : `.tyc-each`,
+  puis total ÷ nombre (ligne `.tyc-bt .muted.small` = « 102/s · 0 % »).
 - **Palier suivant lu dans le DOM** : `.tyc-tiert` = « 25 / 50 → « … » ×2 » → cible exacte
   (`domTier`). « disponible dans Améliorer » = palier déjà atteint → pas de « N restantes ».
   `BASE_TIERS` / paliers appris ne servent plus que si le jeu n'affiche pas cette ligne.

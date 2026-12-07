@@ -89,13 +89,19 @@
       const qty = parseQty(row.querySelector('.tyc-buyl')?.textContent);
       const count = Number((row.querySelector('.tyc-cnt')?.textContent || '').trim()) || 0;
       const total = count ? parseNum(row.querySelector('.tyc-bt .muted.small')?.textContent) : 0;
-      // Saison 2 : « +X/s chacun » (.tyc-each) n'est plus affiché dès qu'un palier est à venir
-      // (barre de palier à la place). On le déduit alors du total de la machine : total ÷ nombre.
-      let each = parseNum(row.querySelector('.tyc-each')?.textContent);
-      if (!isFinite(each) && count > 0 && isFinite(total)) each = total / count;
       if (isFinite(total)) base += total;
       const name = (row.querySelector('.tyc-bt b')?.firstChild?.textContent || '').trim();
-      const gain = each * qty; // bits/s ajoutés par cet achat
+      // Gain de l'achat (bits/s ajoutés). Saison 2 : « +X/s chacun » (.tyc-each) a disparu ; le jeu écrit
+      // lui-même dans le bouton d'achat ce que rapporte l'achat (« +66/s » = chacun × quantité, .tyc-buyg),
+      // y compris pour les machines qu'on n'a pas encore. On s'en sert en priorité ; sinon (texte pas
+      // encore rempli, ancien jeu) : .tyc-each, puis total ÷ nombre.
+      let gain = parseNum(row.querySelector('.tyc-buyg')?.textContent);
+      let each = gain / qty;
+      if (!(gain > 0)) {
+        each = parseNum(row.querySelector('.tyc-each')?.textContent);
+        if (!isFinite(each) && count > 0 && isFinite(total)) each = total / count;
+        gain = each * qty;
+      }
       const ratio = gain > 0 && cost > 0 ? gain / cost : NaN; // (bits/s) par bit dépensé
       const unit = isFinite(cost) ? (cost * (GROWTH - 1)) / (GROWTH ** qty - 1) : NaN; // prix du prochain bâtiment
       rows.push({ row, name, count, each, cost, qty, gain, ratio, unit });
