@@ -80,6 +80,8 @@ variables de la page).
   Depuis 2.0.4, notre `⏳` (réglage `eta`) **reprend cette valeur native** (plus précise) et
   `.tyc-buyt` est masqué dans le bouton (CSS `.lte-eta-on .tyc-buyt`). Repli sur notre calcul
   si l'élément natif est absent.
+- **Mode d'achat par défaut (2.0.5)** : au premier affichage de la barre `#tycBuyN` (une fois par chargement de page),
+  `applyDefaultBuyMode` clique « Max » (`data-tyc-n="max"`, sous la garde `buying`) et active « → palier ».
 - **Défilement dans `#panelBody`** (sa barre mange ~15 px) : `fitColumns` mesure sa largeur utile.
 - Sablier des améliorations : texte seul (plus de fond ni de contour jaune).
 - **Clics** : `#tycClickVal` garde le format « +X par clic · 🐒 N clics/s auto ».

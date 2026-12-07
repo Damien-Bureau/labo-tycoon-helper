@@ -624,9 +624,23 @@
     }
   }
 
+  // Une seule fois par chargement de page : « Max » + « → palier » présélectionnés à l'ouverture du Labo.
+  let defaultsApplied = false;
+  function applyDefaultBuyMode() {
+    const max = document.querySelector('#tycBuyN [data-tyc-n="max"]');
+    if (defaultsApplied || !max || !document.querySelector('.lte-buymode')) return;
+    defaultsApplied = true;
+    buying = true; // garde : ce clic programmé ne doit pas désactiver notre mode
+    try {
+      if (!max.classList.contains('on')) max.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    } finally { buying = false; }
+    buyMode = 'tier';
+  }
+
   function updateBuy() {
     if (!cfg.buy) return;
     injectBuyButtons();
+    applyDefaultBuyMode();
     for (const b of document.querySelectorAll('.lte-buymode')) {
       b.classList.toggle('on', b.dataset.lteBuy === buyMode);
     }
