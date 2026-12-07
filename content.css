@@ -116,6 +116,8 @@
   pointer-events: none;
 }
 .lte-eta[hidden] { display: none; }
+/* Le temps natif du jeu est repris dans le ⏳ : on le masque dans le bouton */
+.lte-eta-on .tyc-buyt { display: none !important; }
 
 /* Bits/s des clics auto : sur leur propre ligne sous « N bits/s » (compteur principal) */
 .lte-clickrate {

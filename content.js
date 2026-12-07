@@ -539,9 +539,20 @@
       if (!btn) continue;
       btn.classList.add('lte-eta-on'); // réserve la place du ⏳ sur toutes les lignes (barres alignées)
       let el = btn.querySelector(':scope > .lte-eta');
+      // Valeur native du jeu (« dans 2 min », plus précise) : reprise ici, masquée dans le bouton (CSS .lte-eta-on)
+      const nativeEl = btn.querySelector('.tyc-buyt');
+      const nativeTxt = (nativeEl?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (btn.classList.contains('ok') || (nativeEl && !nativeTxt)) { if (el) el.hidden = true; continue; }
+      if (nativeTxt) {
+        if (!el) { el = document.createElement('span'); el.className = 'lte-eta'; btn.appendChild(el); }
+        el.hidden = false;
+        setText(el, `⏳ ${nativeTxt.replace(/^dans\s+/i, '')}`, `Achetable ${nativeTxt.replace(/^dans/i, 'dans')} (calcul du jeu)`);
+        continue;
+      }
+      // Repli (élément natif absent) : calcul de l'extension
       const cost = parseNum(row.querySelector('.tyc-buyc')?.textContent);
       const missing = cost - bits;
-      if (btn.classList.contains('ok') || !(missing > 0) || !(rate > 0)) { if (el) el.hidden = true; continue; }
+      if (!(missing > 0) || !(rate > 0)) { if (el) el.hidden = true; continue; }
       if (!el) {
         el = document.createElement('span');
         el.className = 'lte-eta';

@@ -76,8 +76,10 @@ variables de la page).
 - **`#tycBits` est un odomètre** (`<span class="d">` par chiffre) : `textContent` reste « 67,9 M ».
 - **Barre du bas mobile** : `#tycDockBits` / `#tycDockRate` (masquée sur grand écran). Les bits/s
   des clics auto y sont aussi affichés.
-- **Le jeu affiche son propre temps d'achat** (`.tyc-buyt`, « dans 12 s ») dans le bouton :
-  doublon avec notre `⏳` (réglage `eta`), mais le nôtre compte aussi les clics auto.
+- **Le jeu affiche son propre temps d'achat** (`.tyc-buyt`, « dans 12 s ») dans le bouton.
+  Depuis 2.0.4, notre `⏳` (réglage `eta`) **reprend cette valeur native** (plus précise) et
+  `.tyc-buyt` est masqué dans le bouton (CSS `.lte-eta-on .tyc-buyt`). Repli sur notre calcul
+  si l'élément natif est absent.
 - **Défilement dans `#panelBody`** (sa barre mange ~15 px) : `fitColumns` mesure sa largeur utile.
 - Sablier des améliorations : texte seul (plus de fond ni de contour jaune).
 - **Clics** : `#tycClickVal` garde le format « +X par clic · 🐒 N clics/s auto ».
