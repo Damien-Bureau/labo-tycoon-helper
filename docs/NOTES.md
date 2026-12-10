@@ -42,6 +42,18 @@ variables de la page).
   au-delà de 150 (ex. 150 → 300). On lit les paliers exacts dans la section
   « Bientôt » (« 🔒 150 Raspberry Pi ») et on les **retient** (`chrome.storage`,
   clé `tiers`). `BASE_TIERS` sert de valeurs par défaut.
+- **Synergies entre machines** : certaines améliorations relient deux machines
+  (« Arduino +2 % par Raspberry Pi » = chaque Raspberry Pi possédé ajoute 2 % à la production
+  de l'Arduino). Elles ne sont **nulle part dans l'onglet Labo** : seulement un 🔗 sur la carte
+  et le détail dans la **fiche** de la machine (`machineDialog`), **côté machine qui reçoit**.
+  Dans l'état `view` : `buildings[].syn` = `[{ emoji, name, pct, n }]`, où `name` est la machine
+  **source**, `pct` est déjà en % et `n` = nombre de machines sources possédées. Lu via
+  `game-bridge.js`. Les bonus s'**additionnent** : production = base × (1 + Σ pct × n), vérifié
+  sur une partie réelle (un achat de 10 FPGA a fait passer la Carte STM32 de 635 275,5 à
+  698 803,0 bits/s, exactement les +2 % × 10 attendus) ; en divisant chaque production par son
+  facteur de synergie on retombe sur des bases rondes (×20, ×160, ×940… l'Arduino).
+  Le **« +X/s » du bouton d'achat vaut `b.each × quantité`** : la production de la machine
+  achetée seulement, synergies données aux autres exclues.
 - **Plafond hors ligne** : base **12 h** (phrase en dur « seules les 12 premières
   heures comptent » du message « Pendant ton absence »). On y **ajoute** les bonus
   obtenus (améliorations, R&D, composants « Production hors ligne : +N h »).
@@ -117,7 +129,15 @@ direct** (sans recharger).
    ×1/×10/Max. En DOM pur : on force ×1 et on clique le vrai bouton d'achat N fois,
    puis on restaure le mode. *(Le bouton ×11 a existé puis a été retiré — voir plus
    bas.)*
-7. **Sablier des améliorations** — réglage `sablier` : pastille « ⏳ h:mm:ss » en haut
+7. **Flèches de synergie** — réglage `arrows` : dans l'onglet Labo, une flèche courbe par lien,
+   dans une **gouttière ajoutée à gauche des cartes**, de la machine **source** vers celle qu'elle
+   augmente, avec le bonus **par unité** sur une pastille (« +2 % ») et le total au survol.
+   Largeur de la gouttière : `ARROW_GUTTER` (56 px) + `ARROW_DEPTH` par niveau de profondeur.
+   Les liens relient presque toujours deux cartes voisines ; un lien plus long s'enfonce
+   davantage dans la gouttière pour ne pas croiser les autres, et son étiquette est décalée
+   verticalement si elle tombe sur celle d'un lien court (sa courbe y est quasi verticale, donc
+   l'étiquette reste collée au trait). Sans données du bridge, rien n'est dessiné.
+8. **Sablier des améliorations** — réglage `sablier` : pastille « ⏳ h:mm:ss » en haut
    à droite de chaque amélioration **disponible** mais pas encore payable (onglet
    Améliorer). Temps = (coût `data-cost` − bits) ÷ rythme, comme l'ETA des machines.
    Les cartes payables (`ok`) et bloquées (`locked`, par nombre de machines) n'en ont
@@ -130,6 +150,15 @@ direct** (sans recharger).
   l'impact, la 3ᵉ combine les deux → c'est **la 3ᵉ** qui donne la meilleure décision.
   **Attention** : sa valeur dépend du lot sélectionné (×1/×10/Max) — comparer les
   machines **dans le même mode**.
+- **Comment montrer les synergies (2.1.0).** Trois pistes maquettées : **A** gouttière à gauche
+  avec une flèche par lien, **B** pastille posée dans l'écart entre deux cartes, **C** rien par
+  défaut et le lien qui s'allume au survol. **A retenu** : l'intérêt est de lire la chaîne d'un
+  coup d'œil, ce que C interdit. Coût : ~56 px pris à gauche, qui s'ajoutent aux colonnes à
+  droite — `fitColumns` rétrécit les cartes d'autant sur écran étroit.
+- **Compter les synergies dans les 3 colonnes** : fait puis **abandonné** (branche supprimée).
+  Le gain d'un achat devenait production propre + ce qu'il rapporte aux autres machines ; c'était
+  juste (validé au chiffre près) mais l'auteur a préféré montrer les liens plutôt que les fondre
+  dans les chiffres. Les colonnes restent donc sur la seule production de la machine achetée.
 - **Colonne « Rentabilisé dans »** (attente + remboursement) : ajoutée puis
   **retirée** car elle faisait doublon avec « Prix d'1 bit/s » pour tout ce qui est
   achetable.

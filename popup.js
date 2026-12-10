@@ -1,12 +1,13 @@
 // Popup : réglages partagés avec content.js via chrome.storage.local.
 //   indicators : afficher les indicateurs (onglet Labo)
+//   arrows     : afficher les flèches de synergie entre machines (onglet Labo)
 //   rings      : afficher les contours des boutons d'achat (Labo + Améliorer)
 //   stats      : afficher les stats supplémentaires (hors ligne max, nombre de machines) dans le panneau de gauche
 //   eta        : afficher le décompte avant de pouvoir acheter une machine
 //   sablier    : afficher le temps avant de pouvoir payer une amélioration dispo (onglet Améliorer)
 //   buy        : afficher le bouton d'achat rapide (→ palier)
 // content.js réagit immédiatement, sans recharger la page.
-const DEFAULTS = { indicators: true, rings: true, stats: true, eta: true, buy: true, sablier: true };
+const DEFAULTS = { indicators: true, arrows: true, rings: true, stats: true, eta: true, buy: true, sablier: true };
 const KEYS = Object.keys(DEFAULTS);
 
 const all = document.getElementById('all');

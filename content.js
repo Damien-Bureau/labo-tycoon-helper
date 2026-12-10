@@ -75,10 +75,110 @@
 
   const TIERS = ['lte-best', 'lte-good', 'lte-mid', 'lte-bad', 'lte-awful'];
 
+  /* ---- Synergies entre machines : « qui augmente qui » ----
+   * Certaines améliorations relient deux machines (« Arduino +2 % par Raspberry Pi » : chaque
+   * Raspberry Pi possédé ajoute 2 % à la production de l'Arduino). Ces liens ne sont NULLE PART
+   * dans l'onglet Labo — seulement un 🔗 sur la carte et le détail dans la fiche de la machine,
+   * côté machine qui REÇOIT. game-bridge.js les lit dans l'état « view » des trames WebSocket
+   * (buildings[].syn = [{ name, pct, n }], name = la machine SOURCE) et nous les transmet.
+   * On les retourne ici en liens source → cible, le sens des flèches. */
+  let synLinks = []; // [{ from, to, pct, n, nomFrom, nomTo }]
+
+  function readSynergies(buildings) {
+    const idOf = new Map(buildings.map((b) => [b.name, b.id]));
+    const links = [];
+    for (const b of buildings) {
+      if (!Array.isArray(b.syn)) continue;
+      for (const x of b.syn) {
+        const from = idOf.get(x.name), pct = Number(x.pct) || 0;
+        if (!from || from === b.id || !pct) continue;
+        links.push({ from, to: b.id, pct, n: Number(x.n) || 0, nomFrom: x.name, nomTo: b.name });
+      }
+    }
+    synLinks = links;
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || ev.origin !== location.origin) return;
+    const d = ev.data;
+    if (!d || d.__lteGame !== 1 || !Array.isArray(d.buildings)) return;
+    readSynergies(d.buildings);
+    if (running && cfg.arrows) updateArrows(); // l'état arrive toutes les ~10 s et à chaque action
+  });
+
+  /** Comme le jeu : « 2 % », mais « 2,5 % » si besoin. */
+  const fmtSyn = (p) => (p % 1 ? p.toFixed(1).replace('.', ',') : String(p));
+
+  /* ---- Flèches de synergie (onglet Labo) ----
+   * Une flèche courbe par lien, dans une gouttière ajoutée à gauche des cartes, de la machine
+   * source vers celle qu'elle augmente, étiquetée du bonus par unité.
+   * Les liens relient en général deux cartes voisines ; pour les liens plus longs, la courbe
+   * s'enfonce davantage dans la gouttière (profondeur), qui s'élargit d'autant, pour que deux
+   * flèches ne se superposent pas. */
+  const ARROW_GUTTER = 56, ARROW_DEPTH = 12, ARROW_MAXD = 3;
+
+  function updateArrows() {
+    const list = document.getElementById('tycBuildings');
+    if (!cfg.arrows || !list || document.hidden || !list.offsetParent) return removeArrows();
+    const rows = new Map();
+    for (const row of list.querySelectorAll('.tyc-b[data-b]')) rows.set(row.dataset.b, row);
+    const order = [...rows.keys()];
+    const links = synLinks.filter((l) => rows.has(l.from) && rows.has(l.to));
+    if (!links.length) return removeArrows(); // pas encore de synergie, ou état pas encore reçu
+
+    const depth = (l) => Math.min(ARROW_MAXD, Math.abs(order.indexOf(l.from) - order.indexOf(l.to)));
+    const maxD = Math.max(...links.map(depth));
+    const gutter = ARROW_GUTTER + (maxD - 1) * ARROW_DEPTH;
+    list.classList.add('lte-arrows-on');
+    if (list.style.getPropertyValue('--lte-gutter') !== `${gutter}px`) list.style.setProperty('--lte-gutter', `${gutter}px`);
+
+    // Mesure APRÈS la gouttière (les cartes ont bougé) : milieu vertical de chaque carte.
+    const top = list.getBoundingClientRect().top;
+    const midOf = (id) => { const r = rows.get(id).getBoundingClientRect(); return Math.round(r.top - top + r.height / 2); };
+    const traces = links.map((l) => {
+      const sy = midOf(l.from), ty = midOf(l.to), d = depth(l), cx = 14 + (maxD - d) * ARROW_DEPTH;
+      const txt = `+${fmtSyn(l.pct)} %`, w = 22 + txt.length * 6;
+      return { l, sy, ty, d, cx, txt, w, x0: cx - 6, x1: cx - 6 + w, y: (sy + ty) / 2 };
+    });
+    // Deux liens de longueurs différentes peuvent avoir le même milieu : on décale l'étiquette du
+    // plus long, dont la courbe est quasi verticale à cet endroit (elle reste donc collée au trait).
+    const posees = [];
+    for (const t of [...traces].sort((a, b) => a.d - b.d)) {
+      for (let i = 0; i < 4 && posees.some((p) => Math.abs(p.y - t.y) < 24 && p.x0 < t.x1 && t.x0 < p.x1); i++) t.y += 24;
+      posees.push(t);
+    }
+    const parts = traces.map(({ l, sy, ty, cx, txt, w, x0, y }) => {
+      const info = `Chaque ${l.nomFrom} ajoute ${txt} à la production : ${l.nomTo}\n` +
+        `Tu en as ${l.n} → +${fmtSyn(l.pct * l.n)} % au total`;
+      return `<g><title>${esc(info)}</title>` +
+        `<path d="M${gutter},${sy} C${cx},${sy} ${cx},${ty} ${gutter},${ty}" fill="none" marker-end="url(#lteArrowHead)"/>` +
+        `<rect class="lte-ar-pill" x="${x0}" y="${y - 11}" width="${w}" height="22" rx="11"/>` +
+        `<text x="${x0 + w / 2}" y="${y + 4}" text-anchor="middle">${esc(txt)}</text></g>`;
+    });
+    const key = `${gutter}|${parts.join('')}`;
+    let svg = list.querySelector(':scope > .lte-arrows');
+    if (svg && svg.dataset.key === key) return;
+    if (!svg) {
+      svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('class', 'lte-arrows');
+      list.appendChild(svg);
+    }
+    svg.dataset.key = key;
+    svg.innerHTML =
+      `<defs><marker id="lteArrowHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">` +
+      `<path d="M0,0 L10,5 L0,10 z"/></marker></defs>${parts.join('')}`;
+  }
+
+  /** Échappe le texte injecté en SVG (noms de machines venant du jeu). */
+  function esc(t) {
+    return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  }
+
   function update() {
     updateExtras();
     updateBuy();
     updateSablier();
+    updateArrows();
     const list = document.getElementById('tycBuildings');
     if (!cfg.indicators || !list || document.hidden || !list.offsetParent) { updateRings(); updateEtas(); return; } // indicateurs masqués / Labo non affiché
 
@@ -739,7 +839,7 @@
 
   /* ------------------------- Réglages (popup) ------------------------- */
   // chrome.storage.local : { indicators, rings, stats, eta, buy, sablier } (booléens, true par défaut).
-  const DEFAULTS = { indicators: true, rings: true, stats: true, eta: true, buy: true, sablier: true };
+  const DEFAULTS = { indicators: true, rings: true, stats: true, eta: true, buy: true, sablier: true, arrows: true };
   let cfg = { indicators: false, rings: false };
   let running = false, timer = null;
 
@@ -765,6 +865,10 @@
     buyMode = null;
     document.querySelectorAll('.lte-buymode').forEach((el) => el.remove());
   };
+  const removeArrows = () => {
+    document.querySelectorAll('.lte-arrows').forEach((el) => el.remove());
+    document.querySelectorAll('.lte-arrows-on').forEach((el) => { el.classList.remove('lte-arrows-on'); el.style.removeProperty('--lte-gutter'); });
+  };
   const removeSablier = () => {
     document.querySelectorAll('.lte-sab').forEach((el) => el.remove());
     document.querySelectorAll('.lte-sab-on').forEach((el) => el.classList.remove('lte-sab-on'));
@@ -779,7 +883,8 @@
     if (!cfg.eta) removeEtas();
     if (!cfg.buy) removeBuy();
     if (!cfg.sablier) removeSablier();
-    const active = cfg.indicators || cfg.rings || cfg.stats || cfg.eta || cfg.buy || cfg.sablier;
+    if (!cfg.arrows) removeArrows();
+    const active = cfg.indicators || cfg.rings || cfg.stats || cfg.eta || cfg.buy || cfg.sablier || cfg.arrows;
     if (active && !running) {
       running = true;
       observe();

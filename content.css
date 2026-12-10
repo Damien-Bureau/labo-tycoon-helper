@@ -159,3 +159,29 @@
   pointer-events: none;
 }
 .lte-sab[hidden] { display: none; }
+
+/* Flèches de synergie : gouttière ajoutée à gauche des cartes du Labo, une flèche par lien
+   (machine source → machine qu'elle augmente), étiquetée du bonus par unité. */
+#tycBuildings.lte-arrows-on { position: relative; }
+.lte-arrows-on .tyc-b { margin-left: var(--lte-gutter, 56px); }
+
+.lte-arrows {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lte-arrows path  { stroke: #8b93ff; stroke-width: 2.2; }
+.lte-arrows marker path { fill: #8b93ff; stroke: none; }
+.lte-arrows .lte-ar-pill { fill: #232a40; stroke: #3b4668; pointer-events: auto; }
+.lte-arrows text {
+  fill: #9aa4ff;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: auto;
+}
